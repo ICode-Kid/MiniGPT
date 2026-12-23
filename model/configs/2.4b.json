@@ -3,6 +3,7 @@
   "architecture": "decoder_only_transformer",
   "initialization": "random",
   "target_parameters": 2400000000,
+  "expected_parameters": 2394954496,
   "vocab_size": 32000,
   "max_sequence_length": 2048,
   "hidden_size": 2816,
@@ -16,6 +17,6 @@
   "attention_bias": false,
   "tie_word_embeddings": false,
   "precision": "bf16",
-  "status": "architecture_proposal_not_training_ready",
-  "notes": "Approximate parameter count must be confirmed with the repository estimator and model implementation. This configuration is a design proposal only; the current experimental trainer does not implement this architecture."
+  "status": "architecture_parameter_count_locked",
+  "notes": "The exact count for the implemented modules is 2,394,954,496 trainable parameters (2.395B, rounded to 2.4B). The target_parameters field is a nominal rounded target, not the exact expected count. Verify with model/test_parameter_count.py."
 }
