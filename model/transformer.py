@@ -39,8 +39,9 @@ class RotaryEmbedding(nn.Module):
 
     def forward(self, q, k):
         seq_len = q.shape[-2]
-        positions = torch.arange(seq_len, device=q.device, dtype=self.inv_freq.dtype)
-        freqs = torch.outer(positions, self.inv_freq)
+        positions = torch.arange(seq_len, device=q.device, dtype=torch.float32)
+        inv_freq = self.inv_freq.to(device=q.device, dtype=torch.float32)
+        freqs = torch.outer(positions, inv_freq)
         emb = torch.cat((freqs, freqs), dim=-1)
         cos = emb.cos().to(dtype=q.dtype)[None, None, :, :]
         sin = emb.sin().to(dtype=q.dtype)[None, None, :, :]
