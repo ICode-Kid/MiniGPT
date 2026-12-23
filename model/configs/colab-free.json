@@ -1,0 +1,19 @@
+{
+  "model_name": "MiniGPT-Colab-Free",
+  "description": "Small from-scratch pretraining configuration designed for a free single-GPU Colab session.",
+  "seed": 42,
+  "vocab_size": 8000,
+  "max_sequence_length": 256,
+  "hidden_size": 512,
+  "num_layers": 6,
+  "num_attention_heads": 8,
+  "num_key_value_heads": 8,
+  "intermediate_size": 1376,
+  "normalization": "rmsnorm",
+  "activation": "swiglu",
+  "position_encoding": "rope",
+  "attention_bias": false,
+  "tie_word_embeddings": false,
+  "activation_checkpointing": true,
+  "precision": "auto"
+}
