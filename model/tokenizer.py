@@ -34,7 +34,7 @@ def train_tokenizer(data_dir, output_dir, vocab_size=32000):
         unk_id=1,
         bos_id=2,
         eos_id=3,
-        input_sentence_size=0,
+        input_sentence_size=2000000,
         shuffle_input_sentence=True,
     )
     model = output_dir / "minigpt.model"
