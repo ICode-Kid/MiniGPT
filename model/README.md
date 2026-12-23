@@ -4,6 +4,7 @@ MiniGPT currently has two separate code paths:
 
 - An experimental byte-tokenized trainer for tiny training-loop experiments.
 - A decoder-only architecture implementation with RMSNorm, RoPE, SwiGLU, and causal attention.
+- A SentencePiece tokenizer/data-preparation path and an initial BF16/FSDP distributed pretraining script (`model/pretrain.py`).
 
 ## Exact 2.4B-class parameter count
 
@@ -51,18 +52,18 @@ GitHub Actions runs the tiny forward/backward test and exact 2.4B parameter regr
 
 ## Training status
 
-The 2.4B architecture has **not been trained**. The existing `model/train.py` script is still the earlier byte-tokenized experimental trainer. It does not train this 2.4B architecture. Do not point it at the 2.4B config.
+The 2.4B architecture has **not been trained**. The existing `model/train.py` script remains the earlier byte-tokenized experimental trainer. The separate initial 2.4B distributed training path is documented in `model/PRETRAINING.md`; it has not yet been run or validated at scale. Do not point it at the 2.4B config.
 
 Before full training, we still need:
 - A production subword tokenizer matching the configured vocabulary.
 - A large, documented, deduplicated dataset with appropriate training rights.
-- A sharded distributed training loop (for example, FSDP or an equivalent approach).
+- Production hardening and multi-GPU validation of the initial FSDP training loop.
 - Mixed-precision and optimizer-state memory planning.
 - Activation checkpointing and checkpoint/restart validation.
 - A representative multi-GPU performance and stability test.
 - A held-out evaluation set and baseline metrics.
 
-BF16 weights alone require about 4.46 GiB; training also needs memory for gradients, optimizer state, activations, and runtime overhead. A single 16 GB T4 is not an appropriate device for full training from scratch.
+BF16 weights alone require about 4.46 GiB; training also needs memory for gradients, optimizer state, activations, and runtime overhead. A single 16 GB T4 is not an appropriate device for full training from scratch. See `model/PRETRAINING.md` for the current data and distributed-training commands.
 
 ## Existing small-model experiments
 
