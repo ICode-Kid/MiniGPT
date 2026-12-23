@@ -1,4 +1,4 @@
-"""Encode authorized text into a flat uint16 token stream for pretraining."""
+"""Stream authorized text into train/validation uint16 token files without loading the corpus into RAM."""
 import argparse
 from pathlib import Path
 import numpy as np
@@ -15,28 +15,51 @@ def main():
     if not 0.0 < args.validation_fraction < 0.5:
         raise SystemExit("--validation-fraction must be between 0 and 0.5")
 
-    files = sorted(Path(args.data).rglob("*.txt"))
+    files = sorted(
+        p for p in Path(args.data).rglob("*.txt")
+        if "manifest" not in p.name.lower()
+    )
     if not files:
-        raise SystemExit("No authorized UTF-8 .txt files found.")
-    tokenizer = MiniGPTTokenizer(args.tokenizer)
-    chunks = []
-    for path in files:
-        ids = tokenizer.encode(path.read_text(encoding="utf-8"))
-        if ids:
-            chunks.extend(ids)
-            chunks.append(3)  # SentencePiece EOS id configured during training.
-        print(f"{path.name}: {len(ids):,} tokens")
+        raise SystemExit("No UTF-8 .txt training files found.")
 
-    values = np.asarray(chunks, dtype=np.uint16)
-    split = int(len(values) * (1.0 - args.validation_fraction))
-    if split < 2 or len(values) - split < 2:
-        raise SystemExit("Corpus is too small to create train and validation splits.")
+    tokenizer = MiniGPTTokenizer(args.tokenizer)
     output = Path(args.out)
     output.mkdir(parents=True, exist_ok=True)
-    values[:split].tofile(output / "train.bin")
-    values[split:].tofile(output / "valid.bin")
-    print(f"Train tokens: {split:,}; validation tokens: {len(values)-split:,}")
-    print(f"Saved token streams to {output}")
+    train_path = output / "train.bin"
+    valid_path = output / "valid.bin"
+
+    # A deterministic line-based split avoids holding a multi-GB corpus in RAM.
+    validation_stride = max(2, round(1.0 / args.validation_fraction))
+    train_count = 0
+    valid_count = 0
+    line_number = 0
+
+    with train_path.open("wb") as train_file, valid_path.open("wb") as valid_file:
+        for path in files:
+            print(f"Encoding {path.name}...")
+            with path.open("r", encoding="utf-8") as source:
+                for line in source:
+                    line_number += 1
+                    ids = tokenizer.encode(line)
+                    if not ids:
+                        continue
+                    ids.append(3)  # EOS token
+                    values = np.asarray(ids, dtype=np.uint16)
+                    if line_number % validation_stride == 0:
+                        values.tofile(valid_file)
+                        valid_count += len(values)
+                    else:
+                        values.tofile(train_file)
+                        train_count += len(values)
+            print(f"  train tokens: {train_count:,} | validation tokens: {valid_count:,}")
+
+    if train_count < 2 or valid_count < 2:
+        raise SystemExit(
+            "Not enough text to create both splits. Add more training text or use a smaller validation fraction."
+        )
+
+    print(f"Train tokens: {train_count:,}; validation tokens: {valid_count:,}")
+    print(f"Saved streaming token files to {output}")
 
 
 if __name__ == "__main__":
