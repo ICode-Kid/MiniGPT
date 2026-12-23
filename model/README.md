@@ -1,53 +1,63 @@
 # MiniGPT model training
 
-The repository contains an experimental decoder-only Transformer training baseline.
+MiniGPT currently has two separate code paths:
 
-## What is implemented
+- An experimental byte-tokenized trainer for tiny training-loop experiments.
+- A newer decoder-only architecture implementation with RMSNorm, RoPE, SwiGLU, and causal attention.
 
-- A byte-level UTF-8 tokenizer with 256 token IDs (temporary, not a production tokenizer).
-- A small causal Transformer.
-- A local text loader; it does not download training data.
-- Training and validation loss reporting.
-- Best-validation and latest checkpoints.
-- Gradient clipping and resumable latest checkpoints.
-- Automatic CUDA, Apple MPS, or CPU selection.
+The 2.4B architecture is a design target. It has not been trained.
 
-## 1. Install
+## Architecture implementation
 
-From the repository root:
+The implementation is in `model/transformer.py`.
+
+It includes:
+- RMSNorm.
+- Rotary positional embeddings (RoPE).
+- Causal self-attention using PyTorch scaled dot-product attention.
+- SwiGLU feed-forward blocks.
+- Optional activation checkpointing.
+- Exact parameter counting for the implemented layers and embedding configuration.
+
+Run the tiny architecture test from the repository root:
+
+    python model/test_architecture.py --config model/configs/architecture-test.json
+
+This checks the forward pass, backward pass, parameter count, and causal masking on a small test configuration. It does not allocate the 2.4B model.
+
+Estimate the 2.4B model without instantiating it:
+
+    python model/estimate_parameters.py --config model/configs/2.4b.json
+
+## Training status
+
+The existing `model/train.py` script is still the earlier byte-tokenized experimental trainer. It does not train the 2.4B architecture. Do not point it at the 2.4B config.
+
+The 2.4B config is not ready for a full training run. Before training it, we still need:
+- A production subword tokenizer matching the configured vocabulary.
+- A large, documented, deduplicated dataset with appropriate training rights.
+- A sharded distributed training loop (for example, FSDP or an equivalent approach).
+- Mixed-precision and optimizer-state memory planning.
+- Activation checkpointing and checkpoint/restart validation.
+- A representative multi-GPU performance and stability test.
+- A held-out evaluation set and baseline metrics.
+
+The 2.4B model has about 2.395 billion parameters with the current config. BF16 weights alone require about 4.46 GiB; training also needs memory for gradients, optimizer state, activations, and runtime overhead. A single 16 GB T4 is not an appropriate device for full training from scratch.
+
+## Existing small-model experiments
+
+Install:
 
     python -m pip install -r model/requirements.txt
 
-## 2. Add training text
+Place UTF-8 `.txt` files you created or are licensed/authorized to use under `model/data/`. Do not add private information or copyrighted material without permission. Keep records of dataset sources and licenses.
 
-Place UTF-8 `.txt` files you created or are licensed/authorized to use under `model/data/`.
-
-Do not add private information or copyrighted material without permission. Keep a record of each dataset's source and license.
-
-## 3. Run the smoke test
+Run the small smoke test:
 
     python model/train.py --config model/configs/smoke-test.json --steps 5
 
-A checkpoint is written to `model/checkpoints/latest.pt`.
-
-## 4. Run the starter experiment
-
-For a longer small-model experiment, use a CUDA GPU such as a Colab T4:
+Run the small validation-enabled experiment:
 
     python model/train.py --config model/configs/starter-training.json
 
-This run is configured for up to 300 steps. It prints training loss and validation loss, writes `latest.pt`, and saves `best.pt` when validation loss improves.
-
-To resume the latest checkpoint, add:
-
-    --resume
-
-The requested total step count must be greater than the step stored in the checkpoint. For example, to continue a 300-step run toward 600 total steps:
-
-    python model/train.py --config model/configs/starter-training.json --steps 600 --resume
-
-## Important limitations
-
-This is still an experimental small model, not the final 2B architecture and not a capable general-purpose assistant. The byte tokenizer and learned position embeddings are temporary engineering choices. A small or repetitive dataset can cause overfitting; a lower training loss does not by itself prove that the model generalizes.
-
-Before scaling, we need a trained subword tokenizer, documented and deduplicated appropriately licensed datasets, independent evaluations, verified parameter and memory estimates, mixed precision, distributed GPU training, checkpoint rotation, and careful cost planning. CPU and Apple MPS are for small experiments only.
+These are tests of the earlier small trainer, not the 2.4B architecture. A small or repetitive dataset can cause overfitting; lower training loss alone does not show that a model generalizes.
