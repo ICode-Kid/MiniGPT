@@ -1,104 +1,17 @@
 import { useState } from "react";
-
-const navigation = [
-  ["⌂", "Home"], ["✳", "Chat"], ["◷", "History"], ["⌘", "Codework"],
-  ["◇", "Discover"], ["▣", "Projects"], ["◎", "Agents"], ["✧", "Memory"]
-];
-
-const starters = [
-  ["✦", "Think something through", "Explore an idea step by step"],
-  ["⌘", "Build something", "Plan or write code with MiniGPT"],
-  ["⌕", "Research a topic", "Find and organize useful information"]
-];
-
-export default function App() {
-  const [active, setActive] = useState("Home");
-  const [prompt, setPrompt] = useState("");
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [messages, setMessages] = useState([]);
-
-  function sendMessage(event) {
-    event.preventDefault();
-    const text = prompt.trim();
-    if (!text) return;
-    setMessages((items) => [...items, { role: "user", text }]);
-    setPrompt("");
-    setActive("Chat");
-  }
-
-  return (
-    <main className="app-shell">
-      {drawerOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />}
-      <aside className={`sidebar ${drawerOpen ? "sidebar-open" : ""}`}>
-        <div className="brand-row">
-          <div className="brand-mark">m</div>
-          <span className="brand-name">mini<span>gpt</span></span>
-          <button className="icon-button close-drawer" onClick={() => setDrawerOpen(false)} aria-label="Close menu">×</button>
-        </div>
-        <button className="new-chat" onClick={() => { setMessages([]); setActive("Chat"); setDrawerOpen(false); }}>
-          <span>＋</span> New chat
-        </button>
-        <div className="nav-label">WORKSPACE</div>
-        <nav className="nav-list" aria-label="Main navigation">
-          {navigation.map(([icon, label]) => (
-            <button key={label} className={`nav-item ${active === label ? "active" : ""}`}
-              onClick={() => { setActive(label); setDrawerOpen(false); }}>
-              <span className="nav-icon">{icon}</span><span>{label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="plan-card"><div className="plan-orb">✦</div><div><strong>MiniGPT Alpha</strong><small>Early preview</small></div></div>
-          <button className="profile-row"><div className="avatar">M</div><span><strong>Your workspace</strong><small>Local preview</small></span><span className="more">···</span></button>
-        </div>
-      </aside>
-
-      <section className="main-panel">
-        <header className="topbar">
-          <button className="icon-button menu-button" aria-label="Open navigation" onClick={() => setDrawerOpen(true)}>☰</button>
-          <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{active}</strong></div>
-          <button className="model-pill"><span className="status-dot" /> MiniGPT <span className="chevron">⌄</span></button>
-        </header>
-
-        <div className="content">
-          {messages.length === 0 ? (
-            <div className="welcome">
-              <div className="welcome-symbol"><span>✳</span></div>
-              <div className="eyebrow">YOUR AI WORKSPACE</div>
-              <h1>What are we<br className="mobile-break" /> thinking <em>today?</em></h1>
-              <p className="welcome-copy">A little space for big ideas. Ask, explore, create<br className="desktop-break" /> and build with MiniGPT.</p>
-              <form className="composer" onSubmit={sendMessage}>
-                <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(e); } }}
-                  placeholder="Message MiniGPT..." rows={2} aria-label="Message MiniGPT" />
-                <div className="composer-actions">
-                  <div className="composer-tools"><button type="button" className="tool-button" title="Attachments coming soon">＋ <span>Attach</span></button><button type="button" className="tool-button research-tool">✧ <span>Research</span></button></div>
-                  <button className="send-button" type="submit" disabled={!prompt.trim()} aria-label="Send message">↑</button>
-                </div>
-              </form>
-              <div className="starter-grid">
-                {starters.map(([icon, title, description]) => (
-                  <button className="starter-card" key={title} onClick={() => setPrompt(title + ": ")}>
-                    <span className="starter-icon">{icon}</span><strong>{title}</strong><small>{description}</small><span className="card-arrow">↗</span>
-                  </button>
-                ))}
-              </div>
-              <div className="preview-note"><span className="status-dot" /> Interface preview · AI responses are not connected yet</div>
-            </div>
-          ) : (
-            <div className="conversation">
-              <div className="conversation-heading"><span className="eyebrow">CURRENT CONVERSATION</span><h2>Let's work on it.</h2></div>
-              {messages.map((message, index) => <div className="message user-message" key={index}><div className="avatar">M</div><p>{message.text}</p></div>)}
-              <div className="coming-soon"><span className="welcome-symbol small">✳</span><strong>MiniGPT is taking shape.</strong><p>The chat interface is ready. Connect the model API to enable AI responses.</p></div>
-              <form className="composer bottom-composer" onSubmit={sendMessage}>
-                <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Message MiniGPT..." rows={2} aria-label="Message MiniGPT" />
-                <div className="composer-actions"><div className="composer-tools"><button type="button" className="tool-button">＋ <span>Attach</span></button></div><button className="send-button" type="submit" disabled={!prompt.trim()} aria-label="Send message">↑</button></div>
-              </form>
-            </div>
-          )}
-        </div>
-        <footer className="footer"><span>MiniGPT</span><span>Built for curiosity <b>✳</b></span></footer>
-      </section>
-    </main>
-  );
-}
+const sections=[["⌂","Dashboard"],["✳","Chat"],["◷","History"],["⌘","Codework"],["◇","Discover"],["♧","Notifications"],["▣","Projects"],["◎","Agents"],["✧","Memory"],["↗","Autopilot"],["◷","Schedule"],["⌁","Tools"],["⚙","Settings"]];
+const copy={Dashboard:["Your workspace, at a glance.","A calm place to pick up where you left off."],Chat:["A conversation starts here.","Ask, explore, and shape ideas with MiniGPT."],History:["Your recent conversations.","A home for the things you have been thinking about."],Codework:["Make something great.","Your coding workspace for drafts, snippets, and projects."],Discover:["Explore what MiniGPT can do.","Find tools, workflows, and ideas to try."],Notifications:["All caught up.","Updates and activity will appear here."],Projects:["Everything you are building.","Keep related chats, files, and ideas together."],Agents:["Your AI team, in one place.","Create focused assistants for different kinds of work."],Memory:["A little context goes a long way.","Review the information MiniGPT can use across chats."],Autopilot:["Let routine work have a home.","Plan repeatable workflows and background tasks."],Schedule:["Make room for what matters.","See planned tasks and upcoming runs."],Tools:["A growing toolkit.","Search, files, calculations, code, and more."],Settings:["Make MiniGPT yours.","Personalize your workspace and preferences."]};
+const data={History:[["✳","A new idea for a game","Today · 10:42 AM"],["⌘","React component planning","Yesterday · 6:18 PM"],["◇","Research notes","Dec 20 · 2:05 PM"]],Projects:[["▣","MiniGPT","AI assistant · 8 items"],["▣","Receipt Scanner","Finance app · 12 items"],["▣","Minecraft Studio","Creative project · 4 items"]],Agents:[["◎","Research assistant","Find and organize information"],["⌘","Coding partner","Plan and review code"],["✧","Study companion","Break down tricky topics"]],Tools:[["⌕","MiniSearch","Search your connected sources"],["▤","MiniFiles","Work with your files"],["∑","MiniCalc","Quick calculations"],["⌘","MiniCode","Code workspace"]],Discover:[["✦","Deep research","Explore a topic in depth"],["⌘","Build with code","Turn an idea into a plan"],["◇","Learn something","Understand a new concept"]]};
+function Card({icon,title,detail}){return <article className="feature-card"><span className="feature-icon">{icon}</span><div><strong>{title}</strong><small>{detail}</small></div><span className="muted-arrow">↗</span></article>}
+function Page({active}){const [heading,sub]=copy[active];const items=data[active]||[];return <div className="page-view"><div className="page-heading"><div><div className="eyebrow">MINIGPT WORKSPACE</div><h1>{heading}</h1><p>{sub}</p></div><button className="quiet-button">＋ <span>{active==="Projects"?"New project":active==="Agents"?"New agent":"New"}</span></button></div>
+{active==="Dashboard"&&<><div className="dashboard-hero"><div><span className="hero-kicker">YOUR AI WORKSPACE</span><h2>Good ideas<br/><em>start somewhere.</em></h2><p>Pick up a project, start a conversation, or explore what's possible.</p><button className="primary-button">＋ Start a conversation</button></div><div className="hero-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-core">✳</div><span className="art-spark spark-one">✦</span><span className="art-spark spark-two">✧</span></div></div><div className="section-heading"><strong>Quick access</strong><span>YOUR WORKSPACE</span></div><div className="feature-grid"><Card icon="✳" title="New chat" detail="Start with a blank canvas"/><Card icon="⌘" title="Codework" detail="Open your coding space"/><Card icon="◇" title="Discover" detail="Explore MiniGPT tools"/></div></>}
+{active==="Chat"&&<div className="chat-preview"><div className="empty-orb">✳</div><h2>What would you like to explore?</h2><p>Your chat interface is ready for the model connection.</p><div className="mock-composer"><span>Message MiniGPT...</span><div><button>＋</button><button>✧</button><button className="send-mock">↑</button></div></div><div className="suggestion-row"><span>Explain a concept</span><span>Help me plan</span><span>Write some code</span></div></div>}
+{active==="Codework"&&<div className="code-window"><div className="window-bar"><span/><span/><span/><label>untitled.js</label><small>JavaScript</small></div><div className="code-placeholder"><span>01</span> <b>const</b> idea = <i>"something great"</i>;<br/><span>02</span><br/><span>03</span> <b>function</b> <em>buildSomething</em>() {'{'}<br/><span>04</span> &nbsp; return idea;<br/><span>05</span> {'}'}</div><div className="code-status"><i/> Ready for your next idea <span>Preview workspace</span></div></div>}
+{active==="Memory"&&<div className="memory-panel"><div className="memory-header"><div><strong>Saved context</strong><small>Example layout · no real memories stored</small></div><span className="soft-tag">JSON VIEW</span></div><pre>{'{\n  "profile": {},\n  "preferences": [],\n  "projects": [],\n  "updatedAt": null\n}'}</pre><div className="memory-foot">Memory controls and editing will be connected later.</div></div>}
+{active==="Settings"&&<div className="settings-list">{["Appearance","Personalization","Notifications","Privacy & data","Connected tools","Developer settings"].map((x,i)=><div className="setting-row" key={x}><div><strong>{x}</strong><small>{["Theme, density, and visual preferences","Make responses feel more like you","Choose which updates to receive","Manage your data and privacy","Manage available integrations","API access and developer options"][i]}</small></div><span>›</span></div>)}</div>}
+{active==="Notifications"&&<div className="empty-state"><div className="empty-orb">♧</div><strong>You're all caught up</strong><p>New activity and updates will show up here.</p></div>}
+{active==="Autopilot"&&<div className="feature-grid"><Card icon="↻" title="Recurring workflows" detail="Automate repeatable tasks"/><Card icon="⌕" title="Research runs" detail="Scheduled information gathering"/><Card icon="◷" title="Task queue" detail="Review planned activity"/></div>}
+{active==="Schedule"&&<div className="schedule-panel"><div className="schedule-top"><strong>Upcoming</strong><span className="soft-tag">THIS WEEK</span></div>{["Monday","Tuesday","Wednesday","Thursday","Friday"].map((day,i)=><div className="schedule-row" key={day}><span>{day}</span><div className="schedule-line"/><small>{i===0?"No tasks planned":"Open time"}</small></div>)}</div>}
+{items.length>0&&<div className="item-list">{items.map(([icon,name,desc])=><Card key={name} icon={icon} title={name} detail={desc}/>)}</div>}
+{["Discover","Projects","Agents","Tools"].includes(active)&&<div className="page-footnote">Preview content · controls are visual placeholders for now</div>}</div>}
+export default function App(){const [active,setActive]=useState("Dashboard");const [drawer,setDrawer]=useState(false);return <main className="app-shell">{drawer&&<button className="scrim" aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}<aside className={"sidebar "+(drawer?"sidebar-open":"")}><div className="brand-row"><div className="brand-mark">m</div><span className="brand-name">mini<span>gpt</span></span><button className="icon-button close-drawer" onClick={()=>setDrawer(false)}>×</button></div><button className="new-chat" onClick={()=>{setActive("Chat");setDrawer(false)}}><span>＋</span> New chat</button><div className="nav-label">WORKSPACE</div><nav className="nav-list" aria-label="Main navigation">{sections.map(([icon,label])=><button key={label} className={"nav-item "+(active===label?"active":"")} onClick={()=>{setActive(label);setDrawer(false)}}><span className="nav-icon">{icon}</span><span>{label}</span></button>)}</nav><div className="sidebar-bottom"><div className="plan-card"><div className="plan-orb">✦</div><div><strong>MiniGPT Alpha</strong><small>Interface preview</small></div></div><div className="profile-row"><div className="avatar">M</div><span><strong>Your workspace</strong><small>Local preview</small></span><span className="more">···</span></div></div></aside><section className="main-panel"><header className="topbar"><button className="icon-button menu-button" aria-label="Open navigation" onClick={()=>setDrawer(true)}>☰</button><div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{active}</strong></div><button className="model-pill"><span className="status-dot"/> MiniGPT <span className="chevron">⌄</span></button></header><div className="content"><Page active={active}/></div><footer className="footer"><span>MiniGPT</span><span>Built for curiosity <b>✳</b></span></footer></section></main>}
