@@ -65,6 +65,16 @@ Before full training, we still need:
 
 BF16 weights alone require about 4.46 GiB; training also needs memory for gradients, optimizer state, activations, and runtime overhead. A single 16 GB T4 is not an appropriate device for full training from scratch. See `model/PRETRAINING.md` for the current data and distributed-training commands.
 
+## Free Google Colab training (small model)
+
+For a free single-GPU Colab session, use the dedicated small configuration and single-GPU trainer:
+
+- Notebook: [Open MiniGPT free Colab training](https://colab.research.google.com/github/ICode-Kid/MiniGPT/blob/main/notebooks/MiniGPT_Colab_Free_Training.ipynb)
+- Config: `model/configs/colab-free.json`
+- Trainer: `model/pretrain_colab.py`
+
+The starter configuration is approximately 27.2M parameters with an 8K target vocabulary and 256-token context. The notebook adjusts the vocabulary to the actual SentencePiece model size. It trains from random initialization and saves model plus optimizer state. A free Colab GPU may disconnect or be unavailable; download checkpoints promptly. This small run does not train the 2.4B model or guarantee useful chat ability.
+
 ## Existing small-model experiments
 
 Install:
