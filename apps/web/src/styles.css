@@ -115,3 +115,23 @@ body{
   border-color:rgba(139,224,176,.35);
   box-shadow:0 0 0 3px rgba(139,224,176,.055),0 12px 32px rgba(0,0,0,.16);
 }
+
+
+/* Main chat composer: explicit Safari/iPad textarea styling */
+.mock-composer{display:flex;flex-direction:column;gap:12px}
+.mock-composer .chat-input{
+  appearance:none;-webkit-appearance:none;display:block;box-sizing:border-box;
+  width:100%;min-height:76px;max-height:240px;margin:0;padding:3px 2px 8px;
+  border:0!important;border-radius:0!important;outline:none!important;resize:vertical;
+  background:transparent!important;color:#e7f1e9!important;
+  -webkit-text-fill-color:#e7f1e9;caret-color:#9be3b2;
+  font:14px/1.65 'DM Sans',sans-serif!important;
+}
+.mock-composer .chat-input::placeholder{color:#718077;opacity:1}
+.mock-composer .chat-input:focus{box-shadow:none!important}
+.mock-composer>div{margin-top:0}
+.code-editor,.memory-editor{
+  appearance:none;-webkit-appearance:none;background:#0a100c!important;
+  color:#c6e8cf!important;-webkit-text-fill-color:#c6e8cf;
+  border:0!important;outline:none!important;border-radius:0!important;
+}
