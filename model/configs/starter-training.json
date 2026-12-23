@@ -1,0 +1,18 @@
+{
+  "model_name": "MiniGPT-starter-v1",
+  "description": "Small validation-enabled training run; not the 2B target.",
+  "seed": 42,
+  "hidden_size": 256,
+  "num_layers": 6,
+  "num_heads": 8,
+  "context_length": 256,
+  "batch_size": 16,
+  "learning_rate": 0.0002,
+  "weight_decay": 0.1,
+  "train_fraction": 0.9,
+  "max_steps": 300,
+  "log_every": 10,
+  "eval_every": 25,
+  "eval_batches": 10,
+  "save_every": 100
+}
