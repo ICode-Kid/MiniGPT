@@ -85,3 +85,33 @@ body{
   .hero-art,.art-core{animation:none!important}
   .feature-card{transition:none!important}
 }
+
+
+/* Editable fields across the workspace */
+.mock-composer textarea,.code-editor,.memory-editor,.discover-search input{
+  display:block;width:100%;min-width:0;border:0;outline:0;resize:vertical;
+  background:transparent;color:#e5efe8;font:13px/1.7 'DM Sans',sans-serif;
+  caret-color:#9be3b2;
+}
+.mock-composer textarea{min-height:88px;max-height:260px;padding:2px 1px 10px}
+.mock-composer textarea::placeholder,.discover-search input::placeholder{color:#728077}
+.code-editor{
+  min-height:280px;padding:22px 24px;background:#0a100c;color:#b9e8c6;
+  font:13px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2;
+  white-space:pre;overflow:auto;resize:vertical;
+}
+.memory-editor{
+  min-height:220px;margin-top:18px;padding:17px;border:1px solid rgba(139,224,176,.1);
+  border-radius:12px;background:#080d0a;color:#9edbb0;
+  font:12px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;resize:vertical;
+}
+.discover-search{
+  display:flex;align-items:center;gap:11px;width:100%;margin:0 0 20px;padding:13px 15px;
+  border:1px solid rgba(176,220,190,.15);border-radius:13px;background:#101813;
+  color:#8fb99b;box-shadow:inset 0 1px 0 rgba(220,255,230,.035),0 10px 28px rgba(0,0,0,.12);
+}
+.discover-search input{font-size:13px}
+.mock-composer:focus-within,.discover-search:focus-within,.memory-editor:focus,.code-editor:focus{
+  border-color:rgba(139,224,176,.35);
+  box-shadow:0 0 0 3px rgba(139,224,176,.055),0 12px 32px rgba(0,0,0,.16);
+}
