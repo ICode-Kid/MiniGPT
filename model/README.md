@@ -3,9 +3,29 @@
 MiniGPT currently has two separate code paths:
 
 - An experimental byte-tokenized trainer for tiny training-loop experiments.
-- A newer decoder-only architecture implementation with RMSNorm, RoPE, SwiGLU, and causal attention.
+- A decoder-only architecture implementation with RMSNorm, RoPE, SwiGLU, and causal attention.
 
-The 2.4B architecture is a design target. It has not been trained.
+## Exact 2.4B-class parameter count
+
+The current `model/configs/2.4b.json` configuration has exactly **2,394,954,496 trainable parameters** under the modules implemented in `model/transformer.py`. This rounds to **2.4B** (or 2.395B to three decimal places). It is not exactly 2,400,000,000 parameters; the config records both the nominal rounded target and exact expected count.
+
+The exact breakdown is:
+- Attention projections: 761,266,176
+- SwiGLU feed-forward weights: 1,453,326,336
+- RMSNorm weights: 137,984
+- Token embeddings: 90,112,000
+- Untied output head: 90,112,000
+- Total: 2,394,954,496
+
+Run the exact-count regression test:
+
+    python model/test_parameter_count.py
+
+Print the detailed report and weights-only memory estimate:
+
+    python model/estimate_parameters.py --config model/configs/2.4b.json
+
+The count helper mirrors the concrete linear and normalization modules and validates unsupported config options. The tiny architecture test also instantiates a small model and compares the formula to the actual PyTorch parameter tensors.
 
 ## Architecture implementation
 
@@ -25,15 +45,15 @@ Run the tiny architecture test from the repository root:
 
 This checks the forward pass, backward pass, parameter count, and causal masking on a small test configuration. It does not allocate the 2.4B model.
 
-Estimate the 2.4B model without instantiating it:
+## Automated verification
 
-    python model/estimate_parameters.py --config model/configs/2.4b.json
+GitHub Actions runs the tiny forward/backward test and exact 2.4B parameter regression test whenever model files change. The workflow reports whether the implementation and config remain consistent.
 
 ## Training status
 
-The existing `model/train.py` script is still the earlier byte-tokenized experimental trainer. It does not train the 2.4B architecture. Do not point it at the 2.4B config.
+The 2.4B architecture has **not been trained**. The existing `model/train.py` script is still the earlier byte-tokenized experimental trainer. It does not train this 2.4B architecture. Do not point it at the 2.4B config.
 
-The 2.4B config is not ready for a full training run. Before training it, we still need:
+Before full training, we still need:
 - A production subword tokenizer matching the configured vocabulary.
 - A large, documented, deduplicated dataset with appropriate training rights.
 - A sharded distributed training loop (for example, FSDP or an equivalent approach).
@@ -42,7 +62,7 @@ The 2.4B config is not ready for a full training run. Before training it, we sti
 - A representative multi-GPU performance and stability test.
 - A held-out evaluation set and baseline metrics.
 
-The 2.4B model has about 2.395 billion parameters with the current config. BF16 weights alone require about 4.46 GiB; training also needs memory for gradients, optimizer state, activations, and runtime overhead. A single 16 GB T4 is not an appropriate device for full training from scratch.
+BF16 weights alone require about 4.46 GiB; training also needs memory for gradients, optimizer state, activations, and runtime overhead. A single 16 GB T4 is not an appropriate device for full training from scratch.
 
 ## Existing small-model experiments
 
