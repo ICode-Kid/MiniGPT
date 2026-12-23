@@ -1,0 +1,2 @@
+# MiniGPT
+An ai upstart
