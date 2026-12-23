@@ -1,10 +1,8 @@
 """MiniGPT decoder-only Transformer with RMSNorm, RoPE, and SwiGLU.
 
-This is an architecture implementation. It does not imply that the model has been
-trained. The 2.4B configuration requires sharded training infrastructure.
+The parameter-count helper mirrors the modules instantiated below. The 2.4B
+configuration is a rounded model-size target; its exact count is stored in JSON.
 """
-import math
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -59,6 +57,8 @@ class CausalSelfAttention(nn.Module):
         self.num_kv_heads = cfg.get("num_key_value_heads", self.num_heads)
         if self.num_heads % self.num_kv_heads:
             raise ValueError("num_attention_heads must be divisible by num_key_value_heads")
+        if cfg.get("attention_bias", False):
+            raise ValueError("This implementation currently supports attention_bias=false only")
         self.head_dim = width // self.num_heads
         if self.head_dim * self.num_heads != width:
             raise ValueError("hidden_size must be divisible by num_attention_heads")
@@ -67,9 +67,7 @@ class CausalSelfAttention(nn.Module):
         kv_width = self.num_kv_heads * self.head_dim
         self.qkv = nn.Linear(width, q_width + 2 * kv_width, bias=False)
         self.out = nn.Linear(q_width, width, bias=False)
-        self.rope = RotaryEmbedding(
-            self.head_dim, cfg.get("rope_theta", 10000.0)
-        )
+        self.rope = RotaryEmbedding(self.head_dim, cfg.get("rope_theta", 10000.0))
         self.dropout = float(cfg.get("attention_dropout", 0.0))
 
     def forward(self, x):
@@ -157,28 +155,47 @@ class MiniGPTForCausalLM(nn.Module):
         return self.lm_head(self.final_norm(x))
 
 
-def count_parameters(cfg):
-    """Exact count for this implementation, including embeddings and untied head."""
-    width = cfg["hidden_size"]
-    heads = cfg["num_attention_heads"]
-    kv_heads = cfg.get("num_key_value_heads", heads)
-    layers = cfg["num_layers"]
-    vocab = cfg["vocab_size"]
-    intermediate = cfg["intermediate_size"]
+def parameter_breakdown(cfg):
+    """Exact trainable-parameter count for the modules in MiniGPTForCausalLM."""
+    width = int(cfg["hidden_size"])
+    heads = int(cfg["num_attention_heads"])
+    kv_heads = int(cfg.get("num_key_value_heads", heads))
+    layers = int(cfg["num_layers"])
+    vocab = int(cfg["vocab_size"])
+    intermediate = int(cfg["intermediate_size"])
 
+    if width <= 0 or heads <= 0 or kv_heads <= 0 or layers <= 0:
+        raise ValueError("Model dimensions must be positive")
+    if intermediate <= 0 or vocab <= 0:
+        raise ValueError("Vocabulary and intermediate dimensions must be positive")
     if width % heads:
         raise ValueError("hidden_size must be divisible by num_attention_heads")
+    if heads % kv_heads:
+        raise ValueError("num_attention_heads must be divisible by num_key_value_heads")
+    if cfg.get("attention_bias", False):
+        raise ValueError("This implementation currently supports attention_bias=false only")
+
     head_dim = width // heads
-    attention_per_layer = (
-        heads * head_dim * width
-        + 2 * kv_heads * head_dim * width
-        + width * (heads * head_dim)
-    )
-    swiglu_per_layer = 3 * width * intermediate
-    norms = layers * 2 * width + width
-    embeddings = vocab * width
-    output = 0 if cfg.get("tie_word_embeddings", False) else vocab * width
-    return (
-        layers * (attention_per_layer + swiglu_per_layer)
-        + norms + embeddings + output
-    )
+    if head_dim % 2:
+        raise ValueError("RoPE requires an even attention head dimension")
+
+    q_width = heads * head_dim
+    kv_width = kv_heads * head_dim
+    attention_per_layer = width * (q_width + 2 * kv_width) + q_width * width
+    swiglu_per_layer = width * intermediate * 2 + intermediate * width
+    normalization = layers * 2 * width + width
+    token_embeddings = vocab * width
+    lm_head = 0 if cfg.get("tie_word_embeddings", False) else vocab * width
+
+    return {
+        "attention": layers * attention_per_layer,
+        "swiglu": layers * swiglu_per_layer,
+        "normalization": normalization,
+        "token_embeddings": token_embeddings,
+        "lm_head": lm_head,
+    }
+
+
+def count_parameters(cfg):
+    """Return the exact number of unique trainable parameters for this implementation."""
+    return sum(parameter_breakdown(cfg).values())
