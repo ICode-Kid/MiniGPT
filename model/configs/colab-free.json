@@ -2,7 +2,7 @@
   "model_name": "MiniGPT-Colab-Free",
   "description": "Small from-scratch pretraining configuration designed for a free single-GPU Colab session.",
   "seed": 42,
-  "vocab_size": 8000,
+  "vocab_size": 32000,
   "max_sequence_length": 256,
   "hidden_size": 512,
   "num_layers": 6,
