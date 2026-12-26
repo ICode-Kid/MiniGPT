@@ -75,11 +75,12 @@ def main():
     parser.add_argument("--steps-per-stage", type=int, default=1000)
     parser.add_argument("--gpus", type=int, default=0)
     parser.add_argument("--start-stage", type=int, default=1, choices=range(1, 6))
+    parser.add_argument("--end-stage", type=int, default=5, choices=range(1, 6))
     parser.add_argument("--checkpoint-root", default="model/checkpoints-2.4b")
     parser.add_argument("--skip-data-prep", action="store_true")
     args = parser.parse_args()
-    if args.max_gb <= 0 or args.steps_per_stage <= 0:
-        parser.error("max-gb and steps-per-stage must be positive")
+    if args.max_gb <= 0 or args.steps_per_stage <= 0 or args.end_stage < args.start_stage:
+        parser.error("max-gb and steps-per-stage must be positive; end-stage must be >= start-stage")
 
     import torch
     if not torch.cuda.is_available():
@@ -100,7 +101,7 @@ def main():
             "Run earlier stages first or restore their checkpoint folder."
         )
 
-    for index in range(args.start_stage - 1, 5):
+    for index in range(args.start_stage - 1, args.end_stage):
         stage_number = index + 1
         stage = STAGES[index]
         cfg = json.loads((ROOT / "model/configs/2.4b.json").read_text(encoding="utf-8"))
@@ -137,8 +138,10 @@ def main():
         if not previous.exists():
             raise SystemExit(f"Stage {stage_number} ended without a checkpoint: {previous}")
 
-    print("\nALL FIVE STAGES FINISHED.", flush=True)
-    print(f"Final model checkpoint: {previous}", flush=True)
+    print(f"STAGES {args.start_stage} THROUGH {args.end_stage} FINISHED.", flush=True)
+    print(f"Latest checkpoint: {previous}", flush=True)
+    if args.end_stage == 5:
+        print("ALL FIVE STAGES FINISHED. Final model checkpoint is ready for evaluation.", flush=True)
 
 
 if __name__ == "__main__":
