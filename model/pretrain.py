@@ -44,20 +44,25 @@ def get_batch(data, batch_size, seq_len, device):
     return x.to(device, non_blocking=True), y.to(device, non_blocking=True)
 
 
-def save_checkpoint(model, optimizer, step, loss_value, path, rank):
-    # A full state dict is gathered safely; only rank 0 writes the file.
+def save_checkpoint(model, optimizer, scheduler, step, loss_value, stage, path, rank):
+    # Full model and optimizer states allow later stages to continue training.
     full_cfg = FullStateDictConfig(offload_to_cpu=True, rank0_only=True)
     with FSDP.state_dict_type(model, StateDictType.FULL_STATE_DICT, full_cfg):
-        state = model.state_dict()
+        model_state = model.state_dict()
+        optimizer_state = FSDP.optim_state_dict(model, optimizer)
     if rank == 0:
         path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(path.suffix + ".tmp")
         torch.save({
-            "model": state,
+            "model": model_state,
+            "optimizer": optimizer_state,
+            "scheduler": scheduler.state_dict(),
             "step": step,
+            "stage": stage,
             "loss": loss_value,
-            "note": "Model weights only; optimizer state is not included.",
-        }, path)
-        print(f"Saved model checkpoint: {path}", flush=True)
+        }, temporary)
+        temporary.replace(path)
+        print(f"Saved resumable checkpoint: {path} (stage {stage}, step {step})", flush=True)
 
 
 def main():
@@ -72,6 +77,8 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--save-every", type=int, default=100)
     parser.add_argument("--log-every", type=int, default=10)
+    parser.add_argument("--stage", type=int, default=1)
+    parser.add_argument("--resume-from", default="")
     args = parser.parse_args()
 
     if not torch.cuda.is_available():
@@ -131,9 +138,28 @@ def main():
         sync_module_states=False,
     )
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, betas=(0.9, 0.95), weight_decay=0.1)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, args.steps))
+    start_step = 0
+    if args.resume_from:
+        checkpoint_path = Path(args.resume_from)
+        if not checkpoint_path.exists():
+            raise SystemExit(f"Resume checkpoint not found: {checkpoint_path}")
+        checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        full_cfg = FullStateDictConfig(offload_to_cpu=True, rank0_only=False)
+        with FSDP.state_dict_type(model, StateDictType.FULL_STATE_DICT, full_cfg):
+            model.load_state_dict(checkpoint["model"])
+            if "optimizer" not in checkpoint:
+                raise SystemExit("Checkpoint lacks optimizer state; staged resume is unavailable.")
+            optimizer_state = FSDP.optim_state_dict_to_load(model, optimizer, checkpoint["optimizer"])
+            optimizer.load_state_dict(optimizer_state)
+        if "scheduler" in checkpoint:
+            scheduler.load_state_dict(checkpoint["scheduler"])
+        start_step = int(checkpoint.get("step", 0))
+        if rank == 0:
+            print(f"Resumed from {checkpoint_path} at step {start_step}", flush=True)
     model.train()
 
-    for step in range(1, args.steps + 1):
+    for step in range(start_step + 1, start_step + args.steps + 1):
         optimizer.zero_grad(set_to_none=True)
         running_loss = torch.zeros((), device=device)
         for _ in range(args.grad_accum):
@@ -146,12 +172,16 @@ def main():
 
         model.clip_grad_norm_(1.0)
         optimizer.step()
-        if step % args.log_every == 0 or step == 1:
+        scheduler.step()
+        if step % args.log_every == 0 or step == start_step + 1:
             dist.all_reduce(running_loss, op=dist.ReduceOp.AVG)
             if rank == 0:
                 print(f"step {step}/{args.steps} | loss {running_loss.item():.4f}", flush=True)
         if step % args.save_every == 0 or step == args.steps:
-            save_checkpoint(model, optimizer, step, float(running_loss.item()), Path(args.out) / "latest.pt", rank)
+            save_checkpoint(
+                model, optimizer, scheduler, step, float(running_loss.item()),
+                args.stage, Path(args.out) / "latest.pt", rank,
+            )
 
     if rank == 0:
         print("Pretraining run finished. Evaluate on a held-out corpus before claiming useful language ability.", flush=True)
