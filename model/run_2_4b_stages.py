@@ -120,7 +120,7 @@ def main():
             "--config", str(stage_cfg.relative_to(ROOT)),
             "--data", "model/processed/train.bin",
             "--tokenizer", "model/tokenizer/minigpt.model",
-            "--out", str(output.relative_to(ROOT)),
+            "--out", str(output),
             "--steps", str(args.steps_per_stage),
             "--batch-size", "1",
             "--grad-accum", "16",
@@ -130,7 +130,7 @@ def main():
             "--stage", str(stage_number),
         ]
         if resume_checkpoint is not None:
-            command += ["--resume-from", str(resume_checkpoint.relative_to(ROOT))]
+            command += ["--resume-from", str(resume_checkpoint)]
             if not resuming_same_stage:
                 command.append("--reset-scheduler")
         print(
