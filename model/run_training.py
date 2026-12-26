@@ -104,6 +104,13 @@ def main():
 
     if args.resume:
         raise SystemExit("2.4B resume is not yet supported by the FSDP trainer. Do not overwrite an existing run.")
+    if args.max_gb < 10:
+        print(
+            "WARNING: this starter corpus is only for pipeline validation. "
+            "It is far too small for meaningful 2.4B pretraining; use a much larger, "
+            "diverse, properly licensed corpus for a serious run.",
+            flush=True,
+        )
     if actual_vocab != args.vocab_size:
         raise SystemExit(
             f"2.4B config requires exactly {args.vocab_size:,} tokenizer pieces, "
