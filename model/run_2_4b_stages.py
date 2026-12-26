@@ -111,6 +111,9 @@ def main():
         stage_cfg.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 
         output = root / f"stage-{stage_number}"
+        current_stage_checkpoint = output / "latest.pt"
+        resuming_same_stage = current_stage_checkpoint.exists()
+        resume_checkpoint = current_stage_checkpoint if resuming_same_stage else previous
         command = [
             "torchrun", "--standalone", f"--nproc_per_node={nproc}",
             "model/pretrain.py",
@@ -126,8 +129,10 @@ def main():
             "--log-every", "10",
             "--stage", str(stage_number),
         ]
-        if previous is not None:
-            command += ["--resume-from", str(previous.relative_to(ROOT))]
+        if resume_checkpoint is not None:
+            command += ["--resume-from", str(resume_checkpoint.relative_to(ROOT))]
+            if not resuming_same_stage:
+                command.append("--reset-scheduler")
         print(
             f"\n========== STAGE {stage_number}/5: {stage['name']} | "
             f"sequence {stage['seq_len']} | {args.steps_per_stage} steps ==========",
