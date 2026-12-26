@@ -26,6 +26,9 @@ from torch.distributed.fsdp import (
     FullStateDictConfig,
 )
 from torch.distributed.fsdp.wrap import transformer_auto_wrap_policy
+from torch.distributed.algorithms._checkpoint.checkpoint_wrapper import (
+    checkpoint_wrapper, CheckpointImpl, apply_activation_checkpointing,
+)
 from functools import partial
 
 from transformer import MiniGPTForCausalLM, TransformerBlock, count_parameters
@@ -103,6 +106,19 @@ def main():
         print(f"Dataset tokens: {len(data):,} | BF16 weight storage: {actual_count * 2 / 1024**3:.2f} GiB", flush=True)
 
     model = MiniGPTForCausalLM(cfg)
+    if cfg.get("fsdp_activation_checkpointing", True):
+        checkpoint_fn = partial(
+            checkpoint_wrapper,
+            checkpoint_impl=CheckpointImpl.NO_REENTRANT,
+        )
+        apply_activation_checkpointing(
+            model,
+            checkpoint_wrapper_fn=checkpoint_fn,
+            check_fn=lambda module: isinstance(module, TransformerBlock),
+        )
+        if rank == 0:
+            print("Activation checkpointing: enabled per TransformerBlock", flush=True)
+
     auto_wrap = partial(transformer_auto_wrap_policy, transformer_layer_cls={TransformerBlock})
     precision = MixedPrecision(param_dtype=torch.bfloat16, reduce_dtype=torch.bfloat16, buffer_dtype=torch.bfloat16)
     model = FSDP(
