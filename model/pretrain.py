@@ -79,6 +79,7 @@ def main():
     parser.add_argument("--log-every", type=int, default=10)
     parser.add_argument("--stage", type=int, default=1)
     parser.add_argument("--resume-from", default="")
+    parser.add_argument("--reset-scheduler", action="store_true")
     args = parser.parse_args()
 
     if not torch.cuda.is_available():
@@ -152,7 +153,11 @@ def main():
                 raise SystemExit("Checkpoint lacks optimizer state; staged resume is unavailable.")
             optimizer_state = FSDP.optim_state_dict_to_load(model, optimizer, checkpoint["optimizer"])
             optimizer.load_state_dict(optimizer_state)
-        if "scheduler" in checkpoint:
+        if args.reset_scheduler:
+            for group in optimizer.param_groups:
+                group["lr"] = args.learning_rate
+            scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, args.steps))
+        elif "scheduler" in checkpoint:
             scheduler.load_state_dict(checkpoint["scheduler"])
         start_step = int(checkpoint.get("step", 0))
         if rank == 0:
